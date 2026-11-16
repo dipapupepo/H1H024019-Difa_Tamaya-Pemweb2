@@ -1,3 +1,4 @@
+
 package handler
 
 import (
@@ -9,6 +10,7 @@ import (
 
 	"latihan-fiber-api/internal/model"
 	"latihan-fiber-api/internal/repository"
+	"latihan-fiber-api/internal/validasi"
 )
 
 func DaftarMahasiswa(c fiber.Ctx) error {
@@ -33,13 +35,16 @@ func DaftarMahasiswa(c fiber.Ctx) error {
 
 	daftar, total, err := repository.Ambil(filter)
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "Gagal mengambil data")
+		return fiber.NewError(
+			fiber.StatusInternalServerError,
+			"Gagal mengambil data",
+		)
 	}
 
 	totalHalaman := int(total) / perHalaman
 
 	if int(total)%perHalaman != 0 {
-		totalHalaman = totalHalaman + 1
+		totalHalaman++
 	}
 
 	return c.JSON(fiber.Map{
@@ -57,16 +62,25 @@ func DaftarMahasiswa(c fiber.Ctx) error {
 func DetailMahasiswa(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "ID harus berupa angka")
+		return fiber.NewError(
+			fiber.StatusBadRequest,
+			"ID harus berupa angka",
+		)
 	}
 
 	mahasiswa, err := repository.AmbilPerId(uint(id))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fiber.NewError(fiber.StatusNotFound, "Mahasiswa tidak ditemukan")
+			return fiber.NewError(
+				fiber.StatusNotFound,
+				"Mahasiswa tidak ditemukan",
+			)
 		}
 
-		return fiber.NewError(fiber.StatusInternalServerError, "Gagal mengambil data")
+		return fiber.NewError(
+			fiber.StatusInternalServerError,
+			"Gagal mengambil data",
+		)
 	}
 
 	return c.JSON(fiber.Map{
@@ -80,13 +94,19 @@ func BuatMahasiswa(c fiber.Ctx) error {
 
 	err := c.Bind().Body(&permintaan)
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "Format body tidak valid")
+		return fiber.NewError(
+			fiber.StatusBadRequest,
+			"Format body tidak valid",
+		)
 	}
 
-	aktif := true
-
-	if permintaan.Aktif != nil {
-		aktif = *permintaan.Aktif
+	galat := validasi.Periksa(permintaan)
+	if galat != nil {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"sukses": false,
+			"pesan":  "Data yang dikirim tidak valid",
+			"galat":  galat,
+		})
 	}
 
 	mahasiswa := model.Mahasiswa{
@@ -96,17 +116,25 @@ func BuatMahasiswa(c fiber.Ctx) error {
 		Email:          permintaan.Email,
 		Angkatan:       permintaan.Angkatan,
 		Ipk:            permintaan.Ipk,
-		Aktif:          aktif,
+	}
+
+	if permintaan.Aktif != nil {
+		mahasiswa.Aktif = *permintaan.Aktif
 	}
 
 	err = repository.Simpan(&mahasiswa)
 	if err != nil {
-		return fiber.NewError(fiber.StatusUnprocessableEntity, "Gagal menyimpan data, periksa keunikan NIM dan email")
+		println("ERROR DATABASE:", err.Error())
+
+		return fiber.NewError(
+			fiber.StatusUnprocessableEntity,
+			"Gagal menyimpan data mahasiswa: "+err.Error(),
+		)
 	}
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"sukses": true,
-		"pesan":  "Data mahasiswa berhasil dibuat",
+		"pesan":  "Data mahasiswa berhasil ditambahkan",
 		"data":   mahasiswa,
 	})
 }
@@ -114,19 +142,28 @@ func BuatMahasiswa(c fiber.Ctx) error {
 func PerbaruiMahasiswa(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "ID harus berupa angka")
+		return fiber.NewError(
+			fiber.StatusBadRequest,
+			"ID harus berupa angka",
+		)
 	}
 
 	mahasiswa, err := repository.AmbilPerId(uint(id))
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "Mahasiswa tidak ditemukan")
+		return fiber.NewError(
+			fiber.StatusNotFound,
+			"Mahasiswa tidak ditemukan",
+		)
 	}
 
 	var permintaan PermintaanMahasiswa
 
 	err = c.Bind().Body(&permintaan)
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "Format body tidak valid")
+		return fiber.NewError(
+			fiber.StatusBadRequest,
+			"Format body tidak valid",
+		)
 	}
 
 	if permintaan.Nama != "" {
@@ -155,7 +192,10 @@ func PerbaruiMahasiswa(c fiber.Ctx) error {
 
 	err = repository.Perbarui(&mahasiswa)
 	if err != nil {
-		return fiber.NewError(fiber.StatusUnprocessableEntity, "Gagal memperbarui data")
+		return fiber.NewError(
+			fiber.StatusUnprocessableEntity,
+			"Gagal memperbarui data",
+		)
 	}
 
 	return c.JSON(fiber.Map{
@@ -168,17 +208,26 @@ func PerbaruiMahasiswa(c fiber.Ctx) error {
 func HapusMahasiswa(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "ID harus berupa angka")
+		return fiber.NewError(
+			fiber.StatusBadRequest,
+			"ID harus berupa angka",
+		)
 	}
 
 	mahasiswa, err := repository.AmbilPerId(uint(id))
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "Mahasiswa tidak ditemukan")
+		return fiber.NewError(
+			fiber.StatusNotFound,
+			"Mahasiswa tidak ditemukan",
+		)
 	}
 
 	err = repository.Hapus(&mahasiswa)
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "Gagal menghapus data")
+		return fiber.NewError(
+			fiber.StatusInternalServerError,
+			"Gagal menghapus data",
+		)
 	}
 
 	return c.JSON(fiber.Map{
@@ -186,9 +235,9 @@ func HapusMahasiswa(c fiber.Ctx) error {
 		"pesan":  "Data mahasiswa berhasil dihapus",
 	})
 }
+
 func PulihkanMahasiswa(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
-
 	if err != nil {
 		return fiber.NewError(
 			fiber.StatusBadRequest,
@@ -197,7 +246,6 @@ func PulihkanMahasiswa(c fiber.Ctx) error {
 	}
 
 	err = repository.Pulihkan(uint(id))
-
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return fiber.NewError(

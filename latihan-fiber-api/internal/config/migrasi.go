@@ -6,11 +6,14 @@ import (
 	"latihan-fiber-api/internal/model"
 )
 
+
 func Migrasi() {
 	err := DB.AutoMigrate(
 		&model.ProgramStudi{},
 		&model.Mahasiswa{},
 		&model.MataKuliah{},
+		&model.Pengguna{},
+		&model.TokenBlacklist{},
 	)
 	if err != nil {
 		log.Fatal("Gagal menjalankan migrasi: ", err)
@@ -18,6 +21,7 @@ func Migrasi() {
 
 	log.Println("Migrasi selesai")
 }
+
 
 func DataAwal() {
 	var jumlah int64

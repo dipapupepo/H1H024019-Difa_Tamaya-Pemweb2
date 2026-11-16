@@ -49,11 +49,14 @@ func penanganGalat(c fiber.Ctx, err error) error {
 	kode := fiber.StatusInternalServerError
 	pesan := "Terjadi kesalahan pada server"
 
-	var galatFiber *fiber.Error
+	var e *fiber.Error
+	if errors.As(err, &e) {
+		kode = e.Code
+		pesan = e.Message
+	}
 
-	if errors.As(err, &galatFiber) {
-		kode = galatFiber.Code
-		pesan = galatFiber.Message
+	if kode == fiber.StatusInternalServerError {
+		log.Println("Galat internal:", err.Error())
 	}
 
 	return c.Status(kode).JSON(fiber.Map{

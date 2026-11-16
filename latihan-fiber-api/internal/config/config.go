@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"strconv"
 
 	"github.com/joho/godotenv"
 )
@@ -15,6 +16,8 @@ type Konfigurasi struct {
 	DbNama       string
 	DbUser       string
 	DbSandi      string
+	JwtSecret    string
+	JwtTtlMenit  int
 }
 
 func Muat() Konfigurasi {
@@ -29,6 +32,8 @@ func Muat() Konfigurasi {
 		DbNama:       ambil("DB_NAME", "pemweb2_fiber"),
 		DbUser:       ambil("DB_USER", "root"),
 		DbSandi:      ambil("DB_PASS", ""),
+		JwtSecret:    ambil("JWT_SECRET", "rahasia-jwt-fiber-2026-ganti-dengan-random"),
+		JwtTtlMenit:  ambilInt("JWT_TTL_MENIT", 120),
 	}
 }
 
@@ -40,4 +45,19 @@ func ambil(kunci string, bawaan string) string {
 	}
 
 	return nilai
+}
+
+func ambilInt(kunci string, bawaan int) int {
+	nilai := os.Getenv(kunci)
+
+	if nilai == "" {
+		return bawaan
+	}
+
+	result, err := strconv.Atoi(nilai)
+	if err != nil {
+		return bawaan
+	}
+
+	return result
 }
