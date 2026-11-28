@@ -1,0 +1,15 @@
+[Unit]
+Description=Go Fiber API Mahasiswa
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/latihan-fiber-api
+ExecStart=/opt/latihan-fiber-api/api
+Restart=always
+RestartSec=5
+EnvironmentFile=/opt/latihan-fiber-api/.env
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
