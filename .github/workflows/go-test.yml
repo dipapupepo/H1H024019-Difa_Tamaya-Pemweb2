@@ -1,0 +1,32 @@
+name: Go API CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: latihan-fiber-api/go.mod
+
+      - name: Download dependencies
+        working-directory: latihan-fiber-api
+        run: go mod download
+
+      - name: Run tests
+        working-directory: latihan-fiber-api
+        run: go test ./...
+
+      - name: Build API
+        working-directory: latihan-fiber-api
+        run: go build ./cmd/api
