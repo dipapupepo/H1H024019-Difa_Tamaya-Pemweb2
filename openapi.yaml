@@ -1,0 +1,591 @@
+openapi: 3.0.3
+
+info:
+  title: API Pemweb II
+  description: Dokumentasi API Laravel dan Go Fiber untuk pengelolaan data mahasiswa.
+  version: 1.0.0
+  license:
+    name: MIT
+
+servers:
+  - url: http://127.0.0.1:8000/api
+    description: Laravel API
+  - url: http://localhost:3000/api
+    description: Go Fiber API
+
+tags:
+  - name: Autentikasi
+    description: Registrasi, login, profil, dan pengelolaan token.
+  - name: Mahasiswa
+    description: Pengelolaan data mahasiswa.
+  - name: Program Studi
+    description: Informasi program studi.
+  - name: Status
+    description: Status API Fiber.
+
+paths:
+
+  /status:
+    get:
+      operationId: cekStatusFiber
+      tags:
+        - Status
+      summary: Mengecek status API Fiber
+      security: []
+      servers:
+        - url: http://localhost:3000/api
+      responses:
+        '200':
+          description: API aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sukses:
+                    type: boolean
+                  pesan:
+                    type: string
+
+  /auth/register:
+    post:
+      operationId: registrasiLaravel
+      tags:
+        - Autentikasi
+      summary: Registrasi pengguna Laravel
+      security: []
+      servers:
+        - url: http://127.0.0.1:8000/api
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrasiLaravel'
+      responses:
+        '201':
+          description: Registrasi berhasil
+        '422':
+          description: Validasi gagal
+
+  /auth/registrasi:
+    post:
+      operationId: registrasiFiber
+      tags:
+        - Autentikasi
+      summary: Registrasi pengguna Fiber
+      security: []
+      servers:
+        - url: http://localhost:3000/api
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrasiFiber'
+      responses:
+        '201':
+          description: Registrasi berhasil
+        '400':
+          description: Format request tidak valid
+        '422':
+          description: Validasi gagal
+
+  /auth/login:
+    post:
+      operationId: loginPengguna
+      tags:
+        - Autentikasi
+      summary: Login pengguna
+      security: []
+      servers:
+        - url: http://127.0.0.1:8000/api
+          description: Laravel
+        - url: http://localhost:3000/api
+          description: Fiber
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/LoginLaravel'
+                - $ref: '#/components/schemas/LoginFiber'
+      responses:
+        '200':
+          description: Login berhasil
+        '400':
+          description: Format request tidak valid (Fiber)
+        '401':
+          description: Email atau password salah
+        '422':
+          description: Validasi gagal
+
+  /auth/profil:
+    get:
+      operationId: profilPengguna
+      tags:
+        - Autentikasi
+      summary: Mendapatkan profil pengguna
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil berhasil diperoleh
+        '401':
+          description: Token tidak valid atau tidak tersedia
+
+  /auth/password:
+    put:
+      operationId: ubahPassword
+      tags:
+        - Autentikasi
+      summary: Mengubah password Laravel
+      servers:
+        - url: http://127.0.0.1:8000/api
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UbahPassword'
+      responses:
+        '200':
+          description: Password berhasil diubah
+        '422':
+          description: Password lama salah atau validasi gagal
+        '401':
+          description: Tidak terautentikasi
+
+  /auth/segarkan:
+    post:
+      operationId: segarkanTokenFiber
+      tags:
+        - Autentikasi
+      summary: Memperbarui token Fiber
+      servers:
+        - url: http://localhost:3000/api
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token berhasil diperbarui
+        '401':
+          description: Token tidak valid
+
+  /auth/logout:
+    post:
+      operationId: logoutPengguna
+      tags:
+        - Autentikasi
+      summary: Logout pengguna
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout berhasil
+        '401':
+          description: Tidak terautentikasi
+
+  /auth/logout-semua:
+    post:
+      operationId: logoutSemuaToken
+      tags:
+        - Autentikasi
+      summary: Logout semua token Laravel
+      servers:
+        - url: http://127.0.0.1:8000/api
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Semua token berhasil dihapus
+        '401':
+          description: Tidak terautentikasi
+
+  /program-studi:
+    get:
+      operationId: daftarProgramStudi
+      tags:
+        - Program Studi
+      summary: Mendapatkan daftar program studi Laravel
+      security: []
+      servers:
+        - url: http://127.0.0.1:8000/api
+      responses:
+        '200':
+          description: Daftar program studi berhasil diperoleh
+
+  /mahasiswa:
+    get:
+      operationId: daftarMahasiswa
+      tags:
+        - Mahasiswa
+      summary: Mendapatkan daftar mahasiswa
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cari
+          in: query
+          description: Pencarian berdasarkan nama atau NIM
+          schema:
+            type: string
+
+        - name: angkatan
+          in: query
+          description: Filter berdasarkan tahun angkatan
+          schema:
+            type: integer
+
+        - name: program_studi_id
+          in: query
+          description: Filter berdasarkan program studi Laravel
+          schema:
+            type: integer
+
+        - name: urut
+          in: query
+          description: Kolom pengurutan Laravel
+          schema:
+            type: string
+            enum:
+              - nama
+              - nim
+              - angkatan
+              - ipk
+
+        - name: arah
+          in: query
+          description: Arah pengurutan Laravel
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+
+        - name: halaman
+          in: query
+          description: Nomor halaman Fiber
+          schema:
+            type: integer
+            minimum: 1
+
+        - name: per_halaman
+          in: query
+          description: Jumlah data per halaman
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+
+      responses:
+        '200':
+          description: Daftar mahasiswa berhasil diperoleh
+        '401':
+          description: Tidak terautentikasi
+
+    post:
+      operationId: tambahMahasiswa
+      tags:
+        - Mahasiswa
+      summary: Menambahkan mahasiswa
+      description: Laravel memerlukan ability mahasiswa:tulis. Fiber mengizinkan role admin, dosen, atau mahasiswa.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MahasiswaInput'
+      responses:
+        '201':
+          description: Mahasiswa berhasil ditambahkan
+        '400':
+          description: Format request tidak valid (Fiber)
+        '422':
+          description: Validasi gagal
+        '401':
+          description: Tidak terautentikasi
+
+  /mahasiswa/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID mahasiswa
+        schema:
+          type: integer
+
+    get:
+      operationId: detailMahasiswa
+      tags:
+        - Mahasiswa
+      summary: Mendapatkan detail mahasiswa
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Detail mahasiswa berhasil diperoleh
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mahasiswa'
+        '400':
+          description: ID tidak valid (Fiber)
+        '404':
+          description: Mahasiswa tidak ditemukan
+        '401':
+          description: Tidak terautentikasi
+
+    put:
+      operationId: updateMahasiswa
+      tags:
+        - Mahasiswa
+      summary: Memperbarui data mahasiswa
+      description: Laravel membutuhkan ability mahasiswa:tulis. Fiber hanya mengizinkan admin atau dosen.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MahasiswaUpdate'
+      responses:
+        '200':
+          description: Mahasiswa berhasil diperbarui
+        '400':
+          description: Format request atau ID tidak valid (Fiber)
+        '404':
+          description: Mahasiswa tidak ditemukan
+        '422':
+          description: Validasi gagal
+        '401':
+          description: Tidak terautentikasi
+
+    patch:
+      operationId: patchMahasiswa
+      tags:
+        - Mahasiswa
+      summary: Memperbarui sebagian data mahasiswa
+      servers:
+        - url: http://127.0.0.1:8000/api
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MahasiswaUpdate'
+      responses:
+        '200':
+          description: Mahasiswa berhasil diperbarui
+        '422':
+          description: Validasi gagal
+        '401':
+          description: Tidak terautentikasi
+
+    delete:
+      operationId: hapusMahasiswa
+      tags:
+        - Mahasiswa
+      summary: Menghapus mahasiswa
+      description: Laravel dan Fiber hanya mengizinkan admin.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Mahasiswa berhasil dihapus
+        '400':
+          description: ID tidak valid (Fiber)
+        '404':
+          description: Mahasiswa tidak ditemukan
+        '401':
+          description: Tidak terautentikasi
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    RegistrasiLaravel:
+      type: object
+      required:
+        - name
+        - email
+        - password
+        - password_confirmation
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 100
+        password:
+          type: string
+          minLength: 8
+        password_confirmation:
+          type: string
+
+    RegistrasiFiber:
+      type: object
+      required:
+        - nama
+        - email
+        - kata_sandi
+      properties:
+        nama:
+          type: string
+          minLength: 3
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 100
+        kata_sandi:
+          type: string
+          minLength: 8
+
+    LoginLaravel:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    LoginFiber:
+      type: object
+      required:
+        - email
+        - kata_sandi
+      properties:
+        email:
+          type: string
+          format: email
+        kata_sandi:
+          type: string
+
+    UbahPassword:
+      type: object
+      required:
+        - password_lama
+        - password_baru
+        - password_baru_confirmation
+      properties:
+        password_lama:
+          type: string
+        password_baru:
+          type: string
+          minLength: 8
+        password_baru_confirmation:
+          type: string
+
+    MahasiswaInput:
+      type: object
+      required:
+        - program_studi_id
+        - nim
+        - nama
+        - email
+        - angkatan
+      properties:
+        program_studi_id:
+          type: integer
+          minimum: 1
+        nim:
+          type: string
+          minLength: 5
+          maxLength: 20
+        nama:
+          type: string
+          minLength: 3
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 100
+        angkatan:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+        ipk:
+          type: number
+          minimum: 0
+          maximum: 4
+        aktif:
+          type: boolean
+
+    MahasiswaUpdate:
+      type: object
+      properties:
+        program_studi_id:
+          type: integer
+          minimum: 1
+        nim:
+          type: string
+          maxLength: 20
+        nama:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 100
+        angkatan:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+        ipk:
+          type: number
+          minimum: 0
+          maximum: 4
+        aktif:
+          type: boolean
+
+    Mahasiswa:
+      type: object
+      properties:
+        id:
+          type: integer
+        nim:
+          type: string
+        nama:
+          type: string
+        email:
+          type: string
+          format: email
+        angkatan:
+          type: integer
+        ipk:
+          type: number
+        aktif:
+          type: boolean
+        program_studi:
+          type: object
+          properties:
+            id:
+              type: integer
+            kode:
+              type: string
+            nama:
+              type: string
+        dibuat_pada:
+          type: string
+          format: date-time
